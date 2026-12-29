@@ -113,7 +113,7 @@ form .f textarea{min-height:92px;resize:vertical;line-height:1.5}form .c{display
 <div class="under"><p class="key"><i></i>빨간 점은 전화할 곳, 점선은 안 가도 되는 일정이에요. 누르면 자세히 볼 수 있어요. 날씨는 12월 29일 예보예요.</p><button class="add main" data-new="ev" id="add-ev">일정 추가</button></div></div>
 <div id="mapv" hidden><div class="pick" id="daypick" role="group" aria-label="날짜"></div>
 <div class="route"><div id="map" role="region" aria-label="선택한 날의 이동 동선 지도"></div><ol id="stops"></ol></div>
-<p class="key" style="margin-top:14px">번호는 들르는 순서예요. 마우스 휠이나 두 손가락으로 확대하면 골목 이름까지 보여요. 시간은 막히지 않을 때 기준이고, 실제 교통은 카카오맵 길찾기에서 보세요.</p></div>
+<p class="key" style="margin-top:14px">번호는 들르는 순서예요. <span class="fine">마우스 휠로 확대하면</span><span class="touch">두 손가락으로 지도를 움직이고 확대할 수 있어요. 확대하면</span> 골목 이름까지 보여요. 시간은 막히지 않을 때 기준이고, 실제 교통은 카카오맵 길찾기에서 보세요.</p></div>
 <p id="state"></p>
 </main>
 <dialog id="box" aria-labelledby="boxt"></dialog><div id="toast" role="status" hidden><span></span><button id="undo">되돌리기</button></div>
@@ -141,6 +141,7 @@ input:checked+span{color:var(--mute);text-decoration:line-through}
 .wrap.low{padding-block:28px 48px}.fold summary{min-height:50px}.wrap.low .fold h2{font-size:16px}.fold .n{font-size:13px}.fold summary+p{font-size:13px;margin-bottom:10px}.low li{padding:10px 0}#calls li{padding:12px 0}#calls b{font-size:14px}#calls span{font-size:12.5px}#calls p{font-size:13px}.low label{gap:10px}.fold input[type=checkbox]{width:18px;height:18px;margin-top:1px}
 .under{margin-top:10px}.add{font-size:13px;min-height:40px}dialog{padding:20px}dialog h2{font-size:18px}.acts button{font-size:14px}}
 </style>
+<style>.touch{display:none}@media(pointer:coarse){.touch{display:inline}.fine{display:none}}@media(max-width:679px){#map{height:min(420px,54vh)}}</style>
 <div class="wrap low">
 <details class="fold" open><summary><h2>전화할 곳</h2><span class="n" id="n-calls"></span></summary><p>번호를 누르면 바로 전화할 수 있어요.</p><ul id="calls"></ul></details>
 <section id="money" hidden><h2>가계부</h2><p>나만 보여요. 둘이 합친 금액이고, 일정표 비용은 자동으로 더해져요.</p><ul id="cost"></ul><button class="add" data-new="cost" id="add-cost">비용 추가</button></section>
@@ -232,7 +233,7 @@ $('daypick').onclick=e=>{const b=e.target.closest('button');if(b){day=+b.dataset
 let L=null,map=null,layer=null,pins=[],pickLeg=-1,fitted='',loading=null;
 const loadMap=()=>loading??=new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.append(c);
   const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';s.onload=()=>ok(window.L);s.onerror=no;document.head.append(s)}).then(l=>{L=l;
-  map=L.map('map',{zoomSnap:.25,zoomDelta:.5,minZoom:12.5,maxZoom:17.5,maxBounds:MAPS[14],maxBoundsViscosity:1,scrollWheelZoom:true,wheelPxPerZoomLevel:90,zoomControl:true,attributionControl:true});
+  map=L.map('map',{dragging:!matchMedia('(pointer:coarse)').matches,zoomSnap:.25,zoomDelta:.5,minZoom:12.5,maxZoom:17.5,maxBounds:MAPS[14],maxBoundsViscosity:1,scrollWheelZoom:true,wheelPxPerZoomLevel:90,zoomControl:true,attributionControl:true});
   map.attributionControl.setPrefix(false).addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://openfreemap.org">OpenFreeMap</a>, © <a href="https://openmaptiles.org">OpenMapTiles</a>');
   map.setView([37.778,128.9],13);L.imageOverlay('map14.jpg',MAPS[14]).addTo(map);const fine=L.imageOverlay('map15.jpg',MAPS[15]);
   const sw=()=>map.getZoom()>=14.5?fine.addTo(map):fine.remove();map.on('zoomend',()=>{sw();label()});
@@ -268,7 +269,7 @@ const route=async()=>{if($('mapv').hidden)return;
   label()};
 $('stops').onclick=e=>{const b=e.target.closest('[data-leg]');if(!b)return;const n=+b.dataset.leg;pickLeg=n===pickLeg?-1:n;fitted='';route();if(narrow.matches)$('map').scrollIntoView({block:'center'})};
 $('views').onclick=e=>{const b=e.target.closest('button');if(!b)return;const m=b.id==='v-map';for(const x of $('views').children)x.setAttribute('aria-pressed',x===b);
-  $('mapv').hidden=!m;$('calv').hidden=m;$('pick').hidden=m;document.querySelector('.bar').hidden=m;show();route()};
+  $('mapv').hidden=!m;$('calv').hidden=m;$('pick').hidden=m;document.querySelector('.bar').hidden=m;document.querySelector('.low').hidden=m;show();route()};
 $('tabs').innerHTML=DAYS.map((d,i)=>`<button data-t="${i}">${+d[0].slice(8)}일 ${d[1][0]}</button>`).join('');$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){day=+b.dataset.t;show()}};narrow.addEventListener('change',()=>{H=narrow.matches?84:96;render();show()});
 const fold=()=>{for(const d of document.querySelectorAll('.fold')){d.open=!narrow.matches;d.firstElementChild.tabIndex=narrow.matches?0:-1}};fold();narrow.addEventListener('change',fold);
 const tick=()=>{const n=new Date(),left=Math.round((new Date(2026,11,30)-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);
