@@ -133,6 +133,14 @@ input:checked{border-color:var(--hot);background:var(--hot) url("data:image/svg+
 input:checked+span{color:var(--mute);text-decoration:line-through}
 @media(max-width:679px){.low{grid-template-columns:minmax(0,1fr)}}
 </style>
+<style>
+@media(max-width:679px){body{font-size:14px}h1{font-size:25px;margin-block:2px 4px}#today{font-size:13px}header.wrap{padding-top:22px;margin-bottom:14px}header.wrap>#views{margin-top:18px}#views{padding:2px}#views button{font-size:13px;min-height:36px;padding:0 12px}.bar{gap:12px;margin-bottom:12px}.tabs button,#daypick button,#daypick button[aria-pressed=true]{font-size:14px;min-height:42px}#daypick{margin-bottom:14px}#pick button{font-size:13px;min-height:34px;padding:0 7px}#pick .chip{width:11px;height:11px;border-radius:3px}#pick .c-call{width:6px;height:6px}
+.cal{--h:84px;grid-template-columns:38px minmax(0,1fr)}.hours span{font-size:12px;right:8px}.head{padding:11px 4px 9px}.head b{font-size:20px}.head span{font-size:12px}.wx{width:24px;height:17px;margin:6px 6px 0 0;vertical-align:-4px}.head .tmp{font-size:12px;line-height:16px;display:inline-block}.head small{font-size:11px;line-height:15px;margin-top:2px}
+.b{font-size:13px;line-height:18px;padding:0 9px}.b.tall{padding-block:6px}.b small,.b em{font-size:12px;line-height:17px}.b em{line-height:18px;margin-top:2px}.b.opt{padding-inline:7.5px}.tag{font-size:10.5px;line-height:14px;margin-right:4px}.b.call strong::before{width:6px;height:6px;margin-right:5px}
+.key{font-size:12px}#stops li{font-size:14px}#stops small,#stops .go{font-size:12.5px}#stops i{width:21px;height:21px;line-height:21px;font-size:12px}.leg{font-size:12.5px;min-height:36px;padding:0 10px}
+.wrap.low{padding-block:28px 48px}.fold summary{min-height:50px}.wrap.low .fold h2{font-size:16px}.fold .n{font-size:13px}.fold summary+p{font-size:13px;margin-bottom:10px}.low li{padding:10px 0}#calls li{padding:12px 0}#calls b{font-size:14px}#calls span{font-size:12.5px}#calls p{font-size:13px}.low label{gap:10px}.fold input[type=checkbox]{width:18px;height:18px;margin-top:1px}
+.under{margin-top:10px}.add{font-size:13px;min-height:40px}dialog{padding:20px}dialog h2{font-size:18px}.acts button{font-size:14px}}
+</style>
 <div class="wrap low">
 <details class="fold" open><summary><h2>전화할 곳</h2><span class="n" id="n-calls"></span></summary><p>번호를 누르면 바로 전화할 수 있어요.</p><ul id="calls"></ul></details>
 <section id="money" hidden><h2>가계부</h2><p>나만 보여요. 둘이 합친 금액이고, 일정표 비용은 자동으로 더해져요.</p><ul id="cost"></ul><button class="add" data-new="cost" id="add-cost">비용 추가</button></section>
@@ -144,7 +152,8 @@ input:checked+span{color:var(--mute);text-decoration:line-through}
 // budget: 가계부(cost)와 일정별 금액(amt-일정id: won det approx). db 규칙으로 페이지 주인만 읽고 쓴다
 const DAYS=[['2026-12-30','수요일'],['2026-12-31','목요일'],['2027-01-01','금요일']];
 const KINDS=[['food','식사'],['hotel','호텔'],['see','구경'],['move','이동']];
-const H=96,TOP=10;
+const narrow=matchMedia('(max-width:679px)');
+let H=narrow.matches?84:96;const TOP=10;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LINK=/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g;
@@ -176,7 +185,7 @@ const block=(e,list)=>{
   const s=min(e.t),nx=list.find(x=>min(x.t)>s),lim=nx?min(nx.t):1440;
   const end=Math.max(s+13,Math.min(e.end?min(e.end):lim,lim));
   const same=list.filter(x=>x.t===e.t),k=same.indexOf(e),n=same.length;
-  const h=(end-s)/60*H-3,tall=h>=52,lines=Math.floor((h-64)/21);
+  const h=(end-s)/60*H-3,tall=h>=(narrow.matches?46:52),lines=narrow.matches?Math.floor((h-53)/18):Math.floor((h-64)/21);
   const side=n>1?`left:calc(${k/n*100}% + 4px);right:calc(${(n-1-k)/n*100}% + 4px);`:'';
   const off=filter!=='all'&&!(filter==='call'?e.call:filter==='opt'?e.opt:e.kind===filter);
   return `<button class="b ${KINDS.some(x=>x[0]===e.kind)?e.kind:'move'} ${tall?'tall':'flush'} ${e.call?'call':''} ${e.opt?'opt':''} ${off?'off':''}" data-id="${esc(e.id)}" style="top:${y(s)}px;height:${h}px;${side}" aria-label="${when(e)} ${plain(e.name)}${e.opt?', 선택 일정':''}"><strong>${e.opt?'<i class="tag">선택</i>':''}${plain(e.name)}</strong>${tall?`<small>${when(e)}</small>`:''}${lines>0&&e.memo?`<em style="-webkit-line-clamp:${lines}">${brief(e.memo)}</em>`:''}</button>`};
@@ -205,7 +214,7 @@ const render=()=>{
   for(const t of ['pack'])$(t).innerHTML=of(t).sort(byOrd).map(x=>`<li class="i"><label><input type="checkbox" id="c-${esc(x.id)}" data-check="${esc(x.id)}" ${keep.get('gt-'+x.id)==='1'?'checked':''}><span>${plain(x.name)}</span></label>${ed(x)}</li>`).join('');
   document.body.classList.toggle('ro',!live);show();tick();route()};
 
-const narrow=matchMedia('(max-width:679px)');
+
 const show=()=>{for(const n of document.querySelectorAll('[data-d]'))n.classList.toggle('show',+n.dataset.d===day);
   for(const b of $('tabs').children)b.setAttribute('aria-pressed',+b.dataset.t===day)};
 
@@ -260,7 +269,7 @@ const route=async()=>{if($('mapv').hidden)return;
 $('stops').onclick=e=>{const b=e.target.closest('[data-leg]');if(!b)return;const n=+b.dataset.leg;pickLeg=n===pickLeg?-1:n;fitted='';route();if(narrow.matches)$('map').scrollIntoView({block:'center'})};
 $('views').onclick=e=>{const b=e.target.closest('button');if(!b)return;const m=b.id==='v-map';for(const x of $('views').children)x.setAttribute('aria-pressed',x===b);
   $('mapv').hidden=!m;$('calv').hidden=m;$('pick').hidden=m;document.querySelector('.bar').hidden=m;show();route()};
-$('tabs').innerHTML=DAYS.map((d,i)=>`<button data-t="${i}">${+d[0].slice(8)}일 ${d[1][0]}</button>`).join('');$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){day=+b.dataset.t;show()}};narrow.addEventListener('change',show);
+$('tabs').innerHTML=DAYS.map((d,i)=>`<button data-t="${i}">${+d[0].slice(8)}일 ${d[1][0]}</button>`).join('');$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){day=+b.dataset.t;show()}};narrow.addEventListener('change',()=>{H=narrow.matches?84:96;render();show()});
 const fold=()=>{for(const d of document.querySelectorAll('.fold')){d.open=!narrow.matches;d.firstElementChild.tabIndex=narrow.matches?0:-1}};fold();narrow.addEventListener('change',fold);
 const tick=()=>{const n=new Date(),left=Math.round((new Date(2026,11,30)-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);
   $('today').textContent=`${n.getMonth()+1}월 ${n.getDate()}일 ${'일월화수목금토'[n.getDay()]}요일${left>0?`, D-${left}`:''}`;
