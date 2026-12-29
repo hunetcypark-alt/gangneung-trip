@@ -74,6 +74,7 @@ h1{font-size:clamp(32px,5vw,46px);line-height:1.2;letter-spacing:-.045em;margin-
 header.wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:20px;align-items:end;padding-bottom:0;margin-bottom:36px}header.wrap>*{grid-column:1}header.wrap>#views{grid-column:2;grid-row:1/span 2;margin:0}main.wrap{padding-top:0}#range{display:none}.bar{margin-top:0;margin-bottom:18px;justify-content:flex-start}@media(max-width:479px){header.wrap{margin-bottom:20px}header.wrap>#views{grid-column:1;grid-row:auto;margin-top:26px}}@media(min-width:680px){.nav{display:none}}@media(max-width:679px){.bar{gap:20px}}
 #pick{gap:0}#pick button{padding:0 8px;min-height:38px}#pick .chip{margin-right:5px}#pick button[aria-pressed=true]{padding-inline:10px}#pick button:first-child{margin-right:4px}
 #daypick{gap:0;margin-bottom:15px}#daypick button{padding:0 8px;min-height:38px}#daypick button[aria-pressed=true]{padding-inline:10px}@media(max-width:679px){#daypick{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);overflow:visible;padding:0;margin:0 0 20px}#daypick button,#daypick button[aria-pressed=true]{min-height:46px;padding:0;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;border-radius:0}#daypick button[aria-pressed=true]{border-bottom-color:var(--ink);font-weight:600}}
+.fold summary{list-style:none;pointer-events:none}.fold summary::-webkit-details-marker{display:none}.fold .n{display:none}.fold summary+p{color:var(--mute);margin:2px 0 14px}@media(max-width:679px){.wrap.low{gap:0}.fold{border-top:1px solid var(--line)}.fold:last-of-type{border-bottom:1px solid var(--line)}.fold summary{pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:60px}.wrap.low .fold h2{font-size:19px;letter-spacing:-.03em;font-weight:500}.fold .n{display:block;color:var(--mute);font-size:15px}.fold summary::after{content:"";width:8px;height:8px;margin:-4px 5px 0 auto;border:solid var(--mute);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}.fold[open] summary::after{transform:rotate(-135deg);margin-top:4px}.fold[open]{padding-bottom:24px}}
 .b.off{opacity:.16}
 .line{position:absolute;inset-inline:0;height:1.5px;background:var(--hot);z-index:2;pointer-events:none}.line::before{content:"";position:absolute;left:-4px;top:-3.5px;width:8px;height:8px;border-radius:4px;background:var(--hot)}
 .key{font-size:14px;color:var(--mute);margin-top:12px}[hidden]{display:none!important}#views{margin-bottom:14px;width:max-content;max-width:100%;border:1px solid var(--line);border-radius:7px;padding:3px;margin-left:0}
@@ -133,9 +134,9 @@ input:checked+span{color:var(--mute);text-decoration:line-through}
 @media(max-width:679px){.low{grid-template-columns:minmax(0,1fr)}}
 </style>
 <div class="wrap low">
-<section><h2>전화할 곳</h2><p>번호를 누르면 바로 전화할 수 있어요.</p><ul id="calls"></ul></section>
+<details class="fold" open><summary><h2>전화할 곳</h2><span class="n" id="n-calls"></span></summary><p>번호를 누르면 바로 전화할 수 있어요.</p><ul id="calls"></ul></details>
 <section id="money" hidden><h2>가계부</h2><p>나만 보여요. 둘이 합친 금액이고, 일정표 비용은 자동으로 더해져요.</p><ul id="cost"></ul><button class="add" data-new="cost" id="add-cost">비용 추가</button></section>
-<section><h2>준비물</h2><p>체크는 이 기기에만 저장돼요.</p><ul id="pack"></ul><button class="add" data-new="pack" id="add-pack">준비물 추가</button></section>
+<details class="fold" open><summary><h2>준비물</h2><span class="n" id="n-pack"></span></summary><p>체크는 이 기기에만 저장돼요.</p><ul id="pack"></ul><button class="add" data-new="pack" id="add-pack">준비물 추가</button></details>
 </div>
 <script>
 {
@@ -199,6 +200,8 @@ const render=()=>{
   const sum=day3.reduce((a,b)=>a+b,0)+costs.reduce((a,x)=>a+(+x.won||0),0);
   const line=(a,w,s,b='')=>`<li class="i"><div><div class="row"><span>${a}</span><span>${won(w)}</span></div><small>${s}</small></div>${b}</li>`;
   if(owner)$('cost').innerHTML=costs.map(x=>line(plain(x.name),x.won,rich(x.memo),ed(x))).join('')+day3.map((w,d)=>line(`${DAYS[d][1]} 일정표 비용 (예상)`,w,'식사, 간식, 카페, 전시')).join('')+`<li class="sum"><div class="row"><span>총 예상</span><span>${won(sum)}</span></div><small>1인당 ${won(Math.round(sum/2))}</small></li>`;
+  $('n-pack').textContent=of('pack').length||'';
+  $('n-calls').textContent=items.filter(e=>e.type==='ev'&&e.call).length||'';
   for(const t of ['pack'])$(t).innerHTML=of(t).sort(byOrd).map(x=>`<li class="i"><label><input type="checkbox" id="c-${esc(x.id)}" data-check="${esc(x.id)}" ${keep.get('gt-'+x.id)==='1'?'checked':''}><span>${plain(x.name)}</span></label>${ed(x)}</li>`).join('');
   document.body.classList.toggle('ro',!live);show();tick();route()};
 
@@ -258,6 +261,7 @@ $('stops').onclick=e=>{const b=e.target.closest('[data-leg]');if(!b)return;const
 $('views').onclick=e=>{const b=e.target.closest('button');if(!b)return;const m=b.id==='v-map';for(const x of $('views').children)x.setAttribute('aria-pressed',x===b);
   $('mapv').hidden=!m;$('calv').hidden=m;$('pick').hidden=m;document.querySelector('.bar').hidden=m;show();route()};
 $('tabs').innerHTML=DAYS.map((d,i)=>`<button data-t="${i}">${+d[0].slice(8)}일 ${d[1][0]}</button>`).join('');$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){day=+b.dataset.t;show()}};narrow.addEventListener('change',show);
+const fold=()=>{for(const d of document.querySelectorAll('.fold')){d.open=!narrow.matches;d.firstElementChild.tabIndex=narrow.matches?0:-1}};fold();narrow.addEventListener('change',fold);
 const tick=()=>{const n=new Date(),left=Math.round((new Date(2026,11,30)-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);
   $('today').textContent=`${n.getMonth()+1}월 ${n.getDate()}일 ${'일월화수목금토'[n.getDay()]}요일${left>0?`, D-${left}`:''}`;
   document.querySelectorAll('.line').forEach(l=>l.remove());
