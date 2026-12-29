@@ -142,6 +142,7 @@ input:checked+span{color:var(--mute);text-decoration:line-through}
 .under{margin-top:10px}.add{font-size:13px;min-height:40px}dialog{padding:20px}dialog h2{font-size:18px}.acts button{font-size:14px}}
 </style>
 <style>.touch{display:none}@media(pointer:coarse){.touch{display:inline}.fine{display:none}}@media(max-width:679px){#map{height:min(420px,54vh)}}</style>
+<style>.line{height:2px;margin-top:-1px;background:color-mix(in srgb,var(--hot) 45%,transparent)}.line::before{top:-3px}.nowt{position:absolute;right:6px;transform:translateY(-50%);z-index:3;background:var(--hot);color:#fff;border-radius:4px;padding:0 5px;font:600 12px/18px inherit;font-family:inherit;font-size:12px;font-weight:600;line-height:18px;font-style:normal;font-variant-numeric:tabular-nums}@media(max-width:679px){.nowt{right:2px;padding:0 3px;font-size:11px;line-height:17px}.cal .nowt:not(.show){display:none}}</style>
 <div class="wrap low">
 <details class="fold" open><summary><h2>전화할 곳</h2><span class="n" id="n-calls"></span></summary><p>번호를 누르면 바로 전화할 수 있어요.</p><ul id="calls"></ul></details>
 <section id="money" hidden><h2>가계부</h2><p>나만 보여요. 둘이 합친 금액이고, 일정표 비용은 자동으로 더해져요.</p><ul id="cost"></ul><button class="add" data-new="cost" id="add-cost">비용 추가</button></section>
@@ -213,7 +214,7 @@ const render=()=>{
   $('n-pack').textContent=of('pack').length||'';
   $('n-calls').textContent=items.filter(e=>e.type==='ev'&&e.call).length||'';
   for(const t of ['pack'])$(t).innerHTML=of(t).sort(byOrd).map(x=>`<li class="i"><label><input type="checkbox" id="c-${esc(x.id)}" data-check="${esc(x.id)}" ${keep.get('gt-'+x.id)==='1'?'checked':''}><span>${plain(x.name)}</span></label>${ed(x)}</li>`).join('');
-  document.body.classList.toggle('ro',!live);show();tick();route()};
+  document.body.classList.toggle('ro',!live);show();tick();route();jump()};
 
 
 const show=()=>{for(const n of document.querySelectorAll('[data-d]'))n.classList.toggle('show',+n.dataset.d===day);
@@ -274,9 +275,14 @@ $('tabs').innerHTML=DAYS.map((d,i)=>`<button data-t="${i}">${+d[0].slice(8)}일 
 const fold=()=>{for(const d of document.querySelectorAll('.fold')){d.open=!narrow.matches;d.firstElementChild.tabIndex=narrow.matches?0:-1}};fold();narrow.addEventListener('change',fold);
 const tick=()=>{const n=new Date(),left=Math.round((new Date(2026,11,30)-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);
   $('today').textContent=`${n.getMonth()+1}월 ${n.getDate()}일 ${'일월화수목금토'[n.getDay()]}요일${left>0?`, D-${left}`:''}`;
-  document.querySelectorAll('.line').forEach(l=>l.remove());
+  document.querySelectorAll('.line,.nowt').forEach(l=>l.remove());
   DAYS.forEach((d,i)=>{const on=d[0]===iso(n),m=n.getHours()*60+n.getMinutes();document.querySelector(`.head[data-d="${i}"]`)?.classList.toggle('now',on);
-    if(on&&m>=start*60)document.querySelector(`.col[data-d="${i}"]`)?.insertAdjacentHTML('beforeend',`<div class="line" style="top:${y(m)}px"></div>`)})};
+    if(on&&m>=start*60)document.querySelector(`.col[data-d="${i}"]`)?.insertAdjacentHTML('beforeend',`<div class="line" style="top:${y(m)}px"></div>`);
+    if(on&&m>=start*60)document.querySelector('.hours')?.insertAdjacentHTML('beforeend',`<em class="nowt ${day===i?'show':''}" data-d="${i}" style="top:${y(m)}px" aria-label="지금 ${pad(n)}">${pad(n)}</em>`)})};
+const pad=n=>String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+// 여행 날이면 처음 열 때 지금 시각이 화면 가운데 오게 한다
+let jumped=false;const jump=()=>{if(jumped||!items.length||scrollY>4)return;jumped=true;document.querySelector('.line')?.scrollIntoView({block:'center'})};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 setInterval(tick,60000);
 $('pick').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;filter=b.dataset.f;for(const x of $('pick').children)x.setAttribute('aria-pressed',x===b);render()};
 
