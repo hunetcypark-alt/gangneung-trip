@@ -73,6 +73,7 @@ h1{font-size:clamp(32px,5vw,46px);line-height:1.2;letter-spacing:-.045em;margin-
 #views{background:light-dark(#f2f1ee,#2c2b29)}#views button[aria-pressed=true]{background:var(--bg)}
 header.wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:20px;align-items:end;padding-bottom:0;margin-bottom:36px}header.wrap>*{grid-column:1}header.wrap>#views{grid-column:2;grid-row:1/span 2;margin:0}main.wrap{padding-top:0}#range{display:none}.bar{margin-top:0;margin-bottom:18px;justify-content:flex-start}@media(max-width:479px){header.wrap{margin-bottom:20px}header.wrap>#views{grid-column:1;grid-row:auto;margin-top:26px}}@media(min-width:680px){.nav{display:none}}@media(max-width:679px){.bar{gap:20px}}
 #pick{gap:0}#pick button{padding:0 8px;min-height:38px}#pick .chip{margin-right:5px}#pick button[aria-pressed=true]{padding-inline:10px}#pick button:first-child{margin-right:4px}
+#daypick{gap:0;margin-bottom:15px}#daypick button{padding:0 8px;min-height:38px}#daypick button[aria-pressed=true]{padding-inline:10px}@media(max-width:679px){#daypick{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);overflow:visible;padding:0;margin:0 0 20px}#daypick button,#daypick button[aria-pressed=true]{min-height:46px;padding:0;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;border-radius:0}#daypick button[aria-pressed=true]{border-bottom-color:var(--ink);font-weight:600}}
 .b.off{opacity:.16}
 .line{position:absolute;inset-inline:0;height:1.5px;background:var(--hot);z-index:2;pointer-events:none}.line::before{content:"";position:absolute;left:-4px;top:-3.5px;width:8px;height:8px;border-radius:4px;background:var(--hot)}
 .key{font-size:14px;color:var(--mute);margin-top:12px}[hidden]{display:none!important}#views{margin-bottom:14px;width:max-content;max-width:100%;border:1px solid var(--line);border-radius:7px;padding:3px;margin-left:0}
@@ -214,7 +215,7 @@ const dec=s=>{let i=0,a=0,b=0;const o=[];const n=()=>{let r=0,h=0,c;do{c=s.charC
 const legOf=(p,q)=>{const k=p.id.replace('place-','')+'>'+q.id.replace('place-',''),r=k.split('>').reverse().join('>'),l=LEGS[k]||LEGS[r];if(l){const pts=dec(l[0]);return {pts:LEGS[k]?pts:pts.reverse(),m:l[1],s:l[2],far:!local(p)||!local(q)}}
   return local(p)&&local(q)?{pts:[[p.lat,p.lng],[q.lat,q.lng]],guess:true}:null};
 const stops=d=>{const out=[];for(const e of evs(d)){const p=items.find(x=>x.type==='place'&&x.id===e.place);if(!p)continue;const l=out[out.length-1];if(l&&l.p.id===p.id)l.ev.push(e);else out.push({p,ev:[e]})}return out};
-$('daypick').innerHTML=DAYS.map((d,i)=>`<button id="md-${i}" data-md="${i}">${+d[0].slice(5,7)}/${+d[0].slice(8)} ${d[1]}</button>`).join('');
+$('daypick').innerHTML=DAYS.map((d,i)=>`<button id="md-${i}" data-md="${i}">${+d[0].slice(8)}일 ${d[1][0]}</button>`).join('');
 $('daypick').onclick=e=>{const b=e.target.closest('button');if(b){day=+b.dataset.md;pickLeg=-1;fitted='';show();route()}};
 let L=null,map=null,layer=null,pins=[],pickLeg=-1,fitted='',loading=null;
 const loadMap=()=>loading??=new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.append(c);
@@ -255,7 +256,7 @@ const route=async()=>{if($('mapv').hidden)return;
   label()};
 $('stops').onclick=e=>{const b=e.target.closest('[data-leg]');if(!b)return;const n=+b.dataset.leg;pickLeg=n===pickLeg?-1:n;fitted='';route();if(narrow.matches)$('map').scrollIntoView({block:'center'})};
 $('views').onclick=e=>{const b=e.target.closest('button');if(!b)return;const m=b.id==='v-map';for(const x of $('views').children)x.setAttribute('aria-pressed',x===b);
-  $('mapv').hidden=!m;$('calv').hidden=m;$('pick').hidden=m;document.querySelector('.nav').hidden=m;show();route()};
+  $('mapv').hidden=!m;$('calv').hidden=m;$('pick').hidden=m;document.querySelector('.bar').hidden=m;show();route()};
 $('tabs').innerHTML=DAYS.map((d,i)=>`<button data-t="${i}">${+d[0].slice(8)}일 ${d[1][0]}</button>`).join('');$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){day=+b.dataset.t;show()}};narrow.addEventListener('change',show);
 const tick=()=>{const n=new Date(),left=Math.round((new Date(2026,11,30)-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);
   $('today').textContent=`${n.getMonth()+1}월 ${n.getDate()}일 ${'일월화수목금토'[n.getDay()]}요일${left>0?`, D-${left}`:''}`;
